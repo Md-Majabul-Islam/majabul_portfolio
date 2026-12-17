@@ -480,3 +480,8 @@ main > .hero:only-child { min-height: calc(100vh - 150px); display: flex; flex-d
 .hero__top { position: absolute; top: 18px; left: 0; right: 0; display: flex; justify-content: flex-end; z-index: 3; pointer-events: none; }
 .hero__top .hero__social { pointer-events: auto; }
 @media (max-width: 900px) { .hero__top { position: static; justify-content: center; margin-bottom: 1.2rem; } }
+
+/* Certificate image thumbnails (click opens the full image) */
+.cert a.cert__thumb { display: block; margin-top: 1rem; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+.cert__thumb img { display: block; width: 100%; height: auto; transition: transform .3s; }
+.cert__thumb:hover img { transform: scale(1.03); }
