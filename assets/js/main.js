@@ -121,3 +121,100 @@ const ringObs = new IntersectionObserver((entries) => entries.forEach((e) => {
   ringObs.unobserve(ring);
 }), { threshold: 0.5 });
 $$(".ring").forEach((r) => ringObs.observe(r));
+
+
+// Dashboard gallery viewer (lightbox)
+const galleryLinks = $$("a[data-gallery]");
+if (galleryLinks.length) {
+  const box = document.createElement("div");
+  box.className = "lightbox";
+  box.hidden = true;
+  box.innerHTML = `
+    <div class="lightbox__dialog" role="dialog" aria-modal="true" aria-labelledby="lightboxTitle">
+      <div class="lightbox__bar">
+        <p class="lightbox__title" id="lightboxTitle"></p>
+        <span class="lightbox__count" aria-live="polite"></span>
+        <button class="lightbox__btn lightbox__close" type="button" aria-label="Close viewer">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.3 5.7 13.4 10.6 12 12l6.3 6.3-1.4 1.4L12 14.8l-4.9 4.9-1.4-1.4L10.6 13.4 12 12 5.7 5.7l1.4-1.4L12 9.2l4.9-4.9z"/></svg>
+        </button>
+      </div>
+      <figure class="lightbox__stage">
+        <button class="lightbox__btn lightbox__nav lightbox__prev" type="button" aria-label="Previous picture">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z"/></svg>
+        </button>
+        <img class="lightbox__img" alt="" />
+        <button class="lightbox__btn lightbox__nav lightbox__next" type="button" aria-label="Next picture">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 16.6 10 18l6-6-6-6-1.4 1.4 4.6 4.6z"/></svg>
+        </button>
+        <figcaption class="lightbox__caption"></figcaption>
+      </figure>
+    </div>`;
+  document.body.appendChild(box);
+
+  const img = $(".lightbox__img", box), cap = $(".lightbox__caption", box),
+    count = $(".lightbox__count", box), title = $(".lightbox__title", box),
+    prev = $(".lightbox__prev", box), next = $(".lightbox__next", box), close = $(".lightbox__close", box);
+  let items = [], idx = 0, opener = null;
+
+  const show = (i) => {
+    idx = (i + items.length) % items.length;
+    const it = items[idx];
+    img.src = it.src;
+    img.alt = `${title.textContent}, ${it.caption}`;
+    cap.textContent = it.caption;
+    count.textContent = `${idx + 1} / ${items.length}`;
+  };
+  const open = (link) => {
+    try { items = JSON.parse(link.dataset.gallery); } catch (err) { return false; }
+    if (!items.length) return false;
+    opener = link;
+    const card = link.closest(".project");
+    title.textContent = card ? $("h3", card).textContent : "Dashboard";
+    box.classList.toggle("is-single", items.length < 2);
+    show(0);
+    box.hidden = false;
+    document.documentElement.classList.add("lightbox-open");
+    requestAnimationFrame(() => box.classList.add("is-open"));
+    close.focus();
+    return true;
+  };
+  const shut = () => {
+    box.classList.remove("is-open");
+    box.hidden = true;
+    document.documentElement.classList.remove("lightbox-open");
+    img.removeAttribute("src");
+    if (opener) opener.focus();
+  };
+
+  galleryLinks.forEach((a) => a.addEventListener("click", (e) => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+    if (open(a)) e.preventDefault();
+  }));
+  prev.addEventListener("click", () => show(idx - 1));
+  next.addEventListener("click", () => show(idx + 1));
+  close.addEventListener("click", shut);
+  box.addEventListener("click", (e) => {
+    if (e.target === box || e.target.classList.contains("lightbox__stage") || e.target.classList.contains("lightbox__dialog")) shut();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (box.hidden) return;
+    if (e.key === "Escape") shut();
+    else if (e.key === "ArrowLeft" && items.length > 1) show(idx - 1);
+    else if (e.key === "ArrowRight" && items.length > 1) show(idx + 1);
+    else if (e.key === "Tab") {
+      const f = $$("button", box).filter((b) => b.offsetParent !== null);
+      const first = f[0], last = f[f.length - 1];
+      if (!box.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+      else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+  });
+  let sx = null, sy = null;
+  box.addEventListener("touchstart", (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+  box.addEventListener("touchend", (e) => {
+    if (sx === null || items.length < 2) return;
+    const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) show(idx + (dx < 0 ? 1 : -1));
+    sx = sy = null;
+  });
+}
