@@ -485,3 +485,15 @@ main > .hero:only-child { min-height: calc(100vh - 150px); display: flex; flex-d
 .cert a.cert__thumb { display: block; margin-top: 1rem; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
 .cert__thumb img { display: block; width: 100%; height: auto; transition: transform .3s; }
 .cert__thumb:hover img { transform: scale(1.03); }
+
+/* Rotating screenshots inside one project card (3 images, 4s each) */
+.project__media--slides img { position: absolute; inset: 0; opacity: 0; animation: projectSlide 12s infinite; }
+.project__media--slides img:nth-child(1) { animation-delay: -1s; }
+.project__media--slides img:nth-child(2) { animation-delay: 3s; }
+.project__media--slides img:nth-child(3) { animation-delay: 7s; }
+@keyframes projectSlide { 0% { opacity: 0; } 8% { opacity: 1; } 33% { opacity: 1; } 41% { opacity: 0; } 100% { opacity: 0; } }
+.project:hover .project__media--slides img { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .project__media--slides img { animation: none; }
+  .project__media--slides img:first-child { opacity: 1; }
+}
